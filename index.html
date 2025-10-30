@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>의사결정트리 만들기 - 닥터K의 세균 분류</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .step-indicator {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .step-btn {
+            padding: 12px 30px;
+            margin: 0 10px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .step-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .step-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .question-section {
+            background: #f8f9ff;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            border: 2px solid #667eea;
+        }
+
+        .question-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .question-examples {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .example-item {
+            padding: 10px;
+            margin: 5px 0;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+        }
+
+        .example-item:hover {
+            background: #f0f0f0;
+            transform: translateX(5px);
+        }
+
+        .example-icon {
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+
+        .cards-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+        }
+
+        .germ-card {
+            width: 120px;
+            height: 140px;
+            border: 3px solid #333;
+            border-radius: 10px;
+            cursor: move;
+            position: relative;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .germ-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+
+        .germ-card.dragging {
+            opacity: 0.5;
+        }
+
+        .card-number {
+            position: absolute;
+            top: 5px;
+            left: 8px;
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #333;
+        }
+
+        .germ-visual {
+            width: 80px;
+            height: 80px;
+            position: relative;
+        }
+
+        .germ-body {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .germ-body.circle {
+            border-radius: 50%;
+        }
+
+        .germ-body.square {
+            border-radius: 8px;
+        }
+
+        .germ-eyes {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            gap: 15px;
+        }
+
+        .eye {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .antenna {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+        }
+
+        .antenna-stick {
+            width: 3px;
+            height: 15px;
+            background: #FFA500;
+        }
+
+        .antenna-ball {
+            width: 8px;
+            height: 8px;
+            background: #FFA500;
+            border-radius: 50%;
+            margin: 0 auto;
+        }
+
+        .tail {
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 3px;
+            height: 20px;
+            background: #9B59B6;
+            border-radius: 2px;
+        }
+
+        .spikes {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .spike {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+        }
+
+        .spike.top-left {
+            top: 5px;
+            left: 5px;
+            border-bottom: 12px solid #4CAF50;
+        }
+
+        .spike.top-right {
+            top: 5px;
+            right: 5px;
+            border-bottom: 12px solid #4CAF50;
+        }
+
+        .spike.bottom-left {
+            bottom: 5px;
+            left: 5px;
+            border-top: 12px solid #4CAF50;
+        }
+
+        .spike.bottom-right {
+            bottom: 5px;
+            right: 5px;
+            border-top: 12px solid #4CAF50;
+        }
+
+        .drop-zones {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .drop-zone {
+            flex: 1;
+            min-height: 300px;
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 20px;
+            background: #f8f9ff;
+            transition: all 0.3s;
+        }
+
+        .drop-zone.drag-over {
+            background: #e8ecff;
+            border-color: #4CAF50;
+            transform: scale(1.02);
+        }
+
+        .drop-zone-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .drop-zone-title.yes {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .drop-zone-title.no {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            margin: 10px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #45a049;
+        }
+
+        .btn-add {
+            background: #FF9800;
+            color: white;
+        }
+
+        .btn-add:hover {
+            background: #f57c00;
+        }
+
+        .buttons {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .result-panel {
+            background: #fff9e6;
+            border: 3px solid #FFB900;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+        }
+
+        .result-title {
+            font-size: 1.5em;
+            color: #FF9800;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .score-display {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .score-item {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            min-width: 150px;
+            margin: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        .score-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .score-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .explanation {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 15px;
+            line-height: 1.8;
+            font-size: 1.1em;
+        }
+
+        .tree-container {
+            padding: 40px;
+            background: white;
+            border-radius: 15px;
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+
+        .tree-node {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .node-question {
+            background: #667eea;
+            color: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            font-size: 1.2em;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 10px;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .node-branches {
+            display: flex;
+            justify-content: center;
+            gap: 100px;
+            margin-top: 30px;
+        }
+
+        .branch {
+            flex: 1;
+            max-width: 400px;
+        }
+
+        .branch-label {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding: 10px 20px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+
+        .branch-label.yes {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .branch-label.no {
+            background: #f44336;
+            color: white;
+        }
+
+        .node-result {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #667eea;
+            margin-top: 10px;
+        }
+
+        .result-cards {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .mini-card {
+            width: 60px;
+            height: 70px;
+            border: 2px solid #333;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            background: white;
+        }
+
+        .mini-germ {
+            width: 40px;
+            height: 40px;
+            position: relative;
+        }
+
+        .congrats {
+            text-align: center;
+            font-size: 1.5em;
+            color: #4CAF50;
+            font-weight: bold;
+            margin: 20px 0;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .step2-container {
+            margin-top: 20px;
+        }
+
+        .tree-level {
+            margin: 30px 0;
+        }
+
+        .add-question-btn {
+            background: #FF9800;
+            color: white;
+            padding: 10px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .add-question-btn:hover {
+            background: #f57c00;
+            transform: scale(1.05);
+        }
+
+        .sub-question-container {
+            background: #f0f0f0;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 30px 0;
+            border-left: 5px solid #667eea;
+        }
+
+        .sub-question-header {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 2px solid #667eea;
+        }
+
+        .sub-question-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .add-sub-question-area {
+            text-align: center;
+            margin: 20px 0;
+            padding: 20px;
+            background: #fff9e6;
+            border-radius: 10px;
+            border: 2px dashed #FFB900;
+        }
+
+        @media (max-width: 768px) {
+            .cards-container {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            
+            .drop-zones {
+                flex-direction: column;
+            }
+
+            .node-branches {
+                flex-direction: column;
+                gap: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🦠 닥터K의 세균 분류 실험실</h1>
+        <p class="subtitle">의사결정트리를 만들어 AI가 세균을 분류하는 방법을 배워보아요!</p>
+
+        <div class="step-indicator">
+            <button class="step-btn active" onclick="showStep(1)">Step 1: 기본 분류</button>
+            <button class="step-btn" onclick="showStep(2)">Step 2: 고급 분류</button>
+        </div>
+
+        <!-- Step 1 -->
+        <div id="step1" class="step-content">
+            <div class="question-section">
+                <h2>🤔 세균을 나누는 질문을 만들어보세요!</h2>
+                <input type="text" id="question1" class="question-input" placeholder="예시: 몸체 모양이 동그란가요?">
+                
+                <div class="question-examples">
+                    <h3>💡 질문 예시를 클릭해보세요:</h3>
+                    <div class="example-item" onclick="setQuestion(1, '몸체 모양이 동그란가요?')">
+                        <span class="example-icon">🔵</span>
+                        <span>몸체 모양이 동그란가요?</span>
+                    </div>
+                    <div class="example-item" onclick="setQuestion(1, '꼬리가 있나요?')">
+                        <span class="example-icon">🎯</span>
+                        <span>꼬리가 있나요?</span>
+                    </div>
+                    <div class="example-item" onclick="setQuestion(1, '돌기가 있나요?')">
+                        <span class="example-icon">⭐</span>
+                        <span>돌기가 있나요?</span>
+                    </div>
+                    <div class="example-item" onclick="setQuestion(1, '눈 색깔이 빨간가요?')">
+                        <span class="example-icon">👁️</span>
+                        <span>눈 색깔이 빨간가요?</span>
+                    </div>
+                </div>
+            </div>
+
+            <h3 style="text-align: center; margin: 20px 0;">🦠 8장의 세균 카드를 예/아니오 상자로 드래그 하세요</h3>
+            <div class="cards-container" id="cardsContainer1">
+                <!-- 카드들이 여기에 동적으로 생성됩니다 -->
+            </div>
+
+            <div class="drop-zones">
+                <div class="drop-zone" id="yesZone1" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">
+                    <div class="drop-zone-title yes">✅ 예 (Yes)</div>
+                    <div class="drop-content"></div>
+                </div>
+                <div class="drop-zone" id="noZone1" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">
+                    <div class="drop-zone-title no">❌ 아니오 (No)</div>
+                    <div class="drop-content"></div>
+                </div>
+            </div>
+
+            <div class="buttons">
+                <button class="btn btn-primary" onclick="checkStep1()">분류 결과 확인하기</button>
+            </div>
+
+            <div id="result1" class="result-panel hidden"></div>
+        </div>
+
+        <!-- Step 2 -->
+        <div id="step2" class="step-content hidden">
+            <div class="question-section">
+                <h2>🌟 12장의 세균을 모두 분류해봅시다!</h2>
+                <p style="margin-bottom: 15px;">첫 번째 질문으로 12장을 나눈 후, 필요하면 하위 질문을 추가하세요.</p>
+                <input type="text" id="mainQuestion" class="question-input" placeholder="첫 번째 질문을 입력하세요">
+                
+                <div class="question-examples">
+                    <h3>💡 질문 예시를 클릭해보세요:</h3>
+                    <div class="example-item" onclick="setMainQuestion('몸체 모양이 동그란가요?')">
+                        <span class="example-icon">🔵</span>
+                        <span>몸체 모양이 동그란가요?</span>
+                    </div>
+                    <div class="example-item" onclick="setMainQuestion('꼬리가 있나요?')">
+                        <span class="example-icon">🎯</span>
+                        <span>꼬리가 있나요?</span>
+                    </div>
+                    <div class="example-item" onclick="setMainQuestion('돌기가 있나요?')">
+                        <span class="example-icon">⭐</span>
+                        <span>돌기가 있나요?</span>
+                    </div>
+                    <div class="example-item" onclick="setMainQuestion('눈 색깔이 빨간가요?')">
+                        <span class="example-icon">👁️</span>
+                        <span>눈 색깔이 빨간가요?</span>
+                    </div>
+                </div>
+            </div>
+
+            <h3 style="text-align: center; margin: 20px 0;">🦠 12장의 세균 카드</h3>
+            <div class="cards-container" id="cardsContainer2"></div>
+
+            <div id="mainDropZones">
+                <div class="drop-zones">
+                    <div class="drop-zone" id="mainYesZone" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">
+                        <div class="drop-zone-title yes">✅ 예 (Yes)</div>
+                        <div class="drop-content"></div>
+                    </div>
+                    <div class="drop-zone" id="mainNoZone" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">
+                        <div class="drop-zone-title no">❌ 아니오 (No)</div>
+                        <div class="drop-content"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="buttons">
+                <button class="btn btn-primary" onclick="checkMainQuestion()">분류 결과 확인하기</button>
+            </div>
+
+            <div id="mainResult" class="result-panel hidden"></div>
+
+            <!-- 하위 질문 영역들 -->
+            <div id="subQuestionsContainer"></div>
+
+            <div class="buttons hidden" id="completeButtons">
+                <button class="btn btn-success" onclick="completeStep2()">✨ 의사결정트리 완성!</button>
+            </div>
+
+            <div id="result2" class="result-panel hidden"></div>
+        </div>
+    </div>
+
+    <script>
+        // 세균 데이터
+        const germData = [
+            {id: 1, shape: 'circle', eye: 'red', tail: true, spike: true, label: '해로움'},
+            {id: 2, shape: 'circle', eye: 'blue', tail: true, spike: false, label: '안 해로움'},
+            {id: 3, shape: 'square', eye: 'red', tail: true, spike: true, label: '해로움'},
+            {id: 4, shape: 'square', eye: 'blue', tail: true, spike: false, label: '안 해로움'},
+            {id: 5, shape: 'circle', eye: 'red', tail: false, spike: true, label: '해로움'},
+            {id: 6, shape: 'square', eye: 'blue', tail: false, spike: true, label: '안 해로움'},
+            {id: 7, shape: 'circle', eye: 'red', tail: false, spike: false, label: '해로움'},
+            {id: 8, shape: 'circle', eye: 'blue', tail: false, spike: false, label: '안 해로움'},
+            {id: 9, shape: 'square', eye: 'red', tail: false, spike: true, label: '안 해로움'},
+            {id: 10, shape: 'square', eye: 'blue', tail: false, spike: false, label: '해로움'},
+            {id: 11, shape: 'circle', eye: 'red', tail: false, spike: false, label: '해로움'},
+            {id: 12, shape: 'square', eye: 'blue', tail: false, spike: true, label: '안 해로움'}
+        ];
+
+        let currentStep = 1;
+        let draggedCard = null;
+        let step2State = {
+            question: '',
+            yesGroup: [],
+            noGroup: [],
+            yesSubTree: null,
+            noSubTree: null,
+            level: 0,
+            path: 'root'
+        };
+        let nodeCounter = 0;
+
+        // 초기화
+        function init() {
+            createCards(1, 8);
+            createCards(2, 12);
+        }
+
+        // 카드 생성
+        function createCards(step, count) {
+            const container = document.getElementById(`cardsContainer${step}`);
+            container.innerHTML = '';
+            
+            for (let i = 0; i < count; i++) {
+                const germ = germData[i];
+                const card = createGermCard(germ);
+                container.appendChild(card);
+            }
+        }
+
+        // 세균 카드 HTML 생성
+        function createGermCard(germ) {
+            const card = document.createElement('div');
+            card.className = 'germ-card';
+            card.draggable = true;
+            card.dataset.germId = germ.id;
+            card.ondragstart = drag;
+            
+            const bodyColor = germ.shape === 'circle' ? '#87CEEB' : '#90EE90';
+            const eyeColor = germ.eye === 'red' ? '#FF0000' : '#0000FF';
+            
+            card.innerHTML = `
+                <div class="card-number">${germ.id}</div>
+                <div class="germ-visual">
+                    ${germ.spike ? `
+                        <div class="antenna">
+                            <div>
+                                <div class="antenna-ball"></div>
+                                <div class="antenna-stick"></div>
+                            </div>
+                            <div>
+                                <div class="antenna-ball"></div>
+                                <div class="antenna-stick"></div>
+                            </div>
+                        </div>
+                    ` : ''}
+                    <div class="germ-body ${germ.shape}" style="background: ${bodyColor}; border: 3px solid ${germ.shape === 'circle' ? '#4682B4' : '#4CAF50'}">
+                        ${germ.spike && germ.shape === 'square' ? `
+                            <div class="spikes">
+                                <div class="spike top-left"></div>
+                                <div class="spike top-right"></div>
+                                <div class="spike bottom-left"></div>
+                                <div class="spike bottom-right"></div>
+                            </div>
+                        ` : ''}
+                        <div class="germ-eyes">
+                            <div class="eye" style="background: ${eyeColor}"></div>
+                            <div class="eye" style="background: ${eyeColor}"></div>
+                        </div>
+                    </div>
+                    ${germ.tail ? '<div class="tail"></div>' : ''}
+                </div>
+            `;
+            
+            return card;
+        }
+
+        // 드래그 시작
+        function drag(ev) {
+            draggedCard = ev.target;
+            ev.target.classList.add('dragging');
+        }
+
+        // 드래그 허용
+        function allowDrop(ev) {
+            ev.preventDefault();
+            if (ev.target.classList.contains('drop-zone') || ev.target.closest('.drop-zone')) {
+                const zone = ev.target.classList.contains('drop-zone') ? ev.target : ev.target.closest('.drop-zone');
+                zone.classList.add('drag-over');
+            }
+        }
+
+        // 드래그 떠남
+        function dragLeave(ev) {
+            if (ev.target.classList.contains('drop-zone')) {
+                ev.target.classList.remove('drag-over');
+            }
+        }
+
+        // 드롭
+        function drop(ev) {
+            ev.preventDefault();
+            const zone = ev.target.classList.contains('drop-zone') ? ev.target : ev.target.closest('.drop-zone');
+            
+            if (zone && draggedCard) {
+                const dropContent = zone.querySelector('.drop-content') || zone;
+                dropContent.appendChild(draggedCard);
+                draggedCard.classList.remove('dragging');
+                zone.classList.remove('drag-over');
+                draggedCard = null;
+            }
+        }
+
+        // 질문 설정
+        function setQuestion(step, question) {
+            document.getElementById(`question${step}`).value = question;
+        }
+
+        // 메인 질문 설정 (Step 2용)
+        function setMainQuestion(question) {
+            document.getElementById('mainQuestion').value = question;
+        }
+
+        // Step 전환
+        function showStep(step) {
+            document.querySelectorAll('.step-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.step-btn').forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(`step${step}`).classList.remove('hidden');
+            event.target.classList.add('active');
+            currentStep = step;
+            
+            // Step 2로 전환 시 초기화
+            if (step === 2) {
+                resetStep2();
+            }
+        }
+
+        // Step 2 초기화
+        function resetStep2() {
+            step2State = {
+                question: '',
+                yesGroup: [],
+                noGroup: [],
+                yesSubTree: null,
+                noSubTree: null,
+                level: 0,
+                path: 'root'
+            };
+            nodeCounter = 0;
+            document.getElementById('mainResult').classList.add('hidden');
+            document.getElementById('subQuestionsContainer').innerHTML = '';
+            document.getElementById('completeButtons').classList.add('hidden');
+            document.getElementById('result2').classList.add('hidden');
+            createCards(2, 12);
+        }
+
+        // Step 2 메인 질문 확인
+        function checkMainQuestion() {
+            const question = document.getElementById('mainQuestion').value;
+            if (!question) {
+                alert('먼저 질문을 입력해주세요!');
+                return;
+            }
+
+            const yesCards = Array.from(document.querySelectorAll('#mainYesZone .germ-card')).map(card => 
+                germData.find(g => g.id == card.dataset.germId)
+            );
+            const noCards = Array.from(document.querySelectorAll('#mainNoZone .germ-card')).map(card => 
+                germData.find(g => g.id == card.dataset.germId)
+            );
+
+            if (yesCards.length === 0 || noCards.length === 0) {
+                alert('모든 카드를 예 또는 아니오 상자에 넣어주세요!');
+                return;
+            }
+
+            // 상태 저장
+            step2State.question = question;
+            step2State.yesGroup = yesCards;
+            step2State.noGroup = noCards;
+
+            // 분류 결과 표시
+            showClassificationResult('mainResult', yesCards, noCards);
+
+            // 하위 질문 추가 영역 생성
+            const yesNeedMore = !isGroupPure(yesCards);
+            const noNeedMore = !isGroupPure(noCards);
+            
+            document.getElementById('subQuestionsContainer').innerHTML = '';
+            
+            if (yesNeedMore) {
+                addSubQuestionArea('yes', yesCards, step2State, 'root-yes', 1);
+            }
+            if (noNeedMore) {
+                addSubQuestionArea('no', noCards, step2State, 'root-no', 1);
+            }
+            
+            if (!yesNeedMore && !noNeedMore) {
+                document.getElementById('completeButtons').classList.remove('hidden');
+            }
+
+            document.getElementById('mainResult').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // 그룹이 순수한지 확인 (모두 같은 라벨)
+        function isGroupPure(cards) {
+            if (cards.length === 0) return true;
+            const firstLabel = cards[0].label;
+            return cards.every(card => card.label === firstLabel);
+        }
+
+        // 분류 결과 표시 (공통 함수)
+        function showClassificationResult(resultId, yesCards, noCards) {
+            const yesHarmful = yesCards.filter(g => g.label === '해로움').length;
+            const yesHarmless = yesCards.filter(g => g.label === '안 해로움').length;
+            const noHarmful = noCards.filter(g => g.label === '해로움').length;
+            const noHarmless = noCards.filter(g => g.label === '안 해로움').length;
+
+            const totalCards = yesCards.length + noCards.length;
+            const balanceScore = 100 - Math.abs(yesCards.length - noCards.length) * (100 / totalCards);
+            const yesCleanScore = yesCards.length > 0 ? (Math.max(yesHarmful, yesHarmless) / yesCards.length) * 100 : 0;
+            const noCleanScore = noCards.length > 0 ? (Math.max(noHarmful, noHarmless) / noCards.length) * 100 : 0;
+            const avgCleanScore = (yesCleanScore + noCleanScore) / 2;
+            const totalScore = (balanceScore * 0.4 + avgCleanScore * 0.6).toFixed(0);
+
+            const resultDiv = document.getElementById(resultId);
+            resultDiv.classList.remove('hidden');
+            
+            let explanation = '';
+            if (totalScore >= 90) {
+                explanation = `
+                    <h3>🎉 완벽해요!</h3>
+                    <p>이 질문은 세균들을 <strong>아주 깔끔하게</strong> 나누었어요!</p>
+                `;
+            } else if (totalScore >= 70) {
+                explanation = `
+                    <h3>👍 좋아요!</h3>
+                    <p>이 질문으로 세균들을 잘 나누었어요.</p>
+                `;
+            } else {
+                explanation = `
+                    <h3>💡 힌트가 필요한가요?</h3>
+                    <p>더 좋은 질문을 생각해보세요!</p>
+                `;
+            }
+
+            const yesNeedMore = yesCleanScore < 100;
+            const noNeedMore = noCleanScore < 100;
+
+            resultDiv.innerHTML = `
+                <div class="result-title">📊 분류 결과</div>
+                <div class="score-display">
+                    <div class="score-item">
+                        <div class="score-label">예 그룹</div>
+                        <div class="score-value">${yesCards.length}장</div>
+                        <div style="font-size: 0.9em; margin-top: 5px;">
+                            해로움: ${yesHarmful}장<br>
+                            안 해로움: ${yesHarmless}장
+                        </div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">예 그룹 깔끔 점수</div>
+                        <div class="score-value">${yesCleanScore.toFixed(0)}점</div>
+                        <div style="font-size: 0.85em; margin-top: 5px; color: ${yesNeedMore ? '#f44336' : '#4CAF50'};">
+                            ${yesCleanScore === 100 ? '✅ 완벽!' : '⚠️ 추가 질문 필요'}
+                        </div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">아니오 그룹</div>
+                        <div class="score-value">${noCards.length}장</div>
+                        <div style="font-size: 0.9em; margin-top: 5px;">
+                            해로움: ${noHarmful}장<br>
+                            안 해로움: ${noHarmless}장
+                        </div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">아니오 그룹 깔끔 점수</div>
+                        <div class="score-value">${noCleanScore.toFixed(0)}점</div>
+                        <div style="font-size: 0.85em; margin-top: 5px; color: ${noNeedMore ? '#f44336' : '#4CAF50'};">
+                            ${noCleanScore === 100 ? '✅ 완벽!' : '⚠️ 추가 질문 필요'}
+                        </div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">균등성 점수</div>
+                        <div class="score-value">${balanceScore.toFixed(0)}점</div>
+                        <div style="font-size: 0.85em; margin-top: 5px; color: #666;">
+                            양쪽이 비슷할수록 좋아요
+                        </div>
+                    </div>
+                    <div class="score-item" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                        <div class="score-label" style="color: white;">종합 점수</div>
+                        <div class="score-value" style="color: #FFD700;">${totalScore}점</div>
+                    </div>
+                </div>
+                <div class="explanation">
+                    ${explanation}
+                    <p style="margin-top: 15px; padding: 15px; background: #f0f8ff; border-radius: 8px;">
+                        <strong>🤖 AI는 이렇게 생각해요:</strong><br>
+                        "예 그룹은 ${yesCards.length}장, 아니오 그룹은 ${noCards.length}장이 되었네!
+                        ${balanceScore >= 80 ? '양쪽이 비슷해서 좋아!' : '한쪽이 너무 많네.'}
+                        ${avgCleanScore >= 80 ? '그리고 깔끔하게 나뉘어서 좋아!' : '하지만 섞여있어서 더 질문이 필요해.'}"
+                    </p>
+                </div>
+            `;
+        }
+
+        // 하위 질문 추가 영역 생성
+        function createSubQuestionAreas(yesNeedMore, noNeedMore) {
+            const container = document.getElementById('subQuestionsContainer');
+            container.innerHTML = '';
+
+            if (yesNeedMore) {
+                container.innerHTML += createSubQuestionHTML('yes', '예');
+            }
+
+            if (noNeedMore) {
+                container.innerHTML += createSubQuestionHTML('no', '아니오');
+            }
+
+            if (!yesNeedMore && !noNeedMore) {
+                // 모두 완벽하게 분류됨
+                step2State.allClassified = true;
+                document.getElementById('completeButtons').classList.remove('hidden');
+            }
+        }
+
+        // 하위 질문 HTML 생성
+        function createSubQuestionHTML(type, label) {
+            const cards = type === 'yes' ? step2State.yesGroup : step2State.noGroup;
+            const cardIds = cards.map(c => c.id).join(',');
+            
+            return `
+                <div class="sub-question-container" id="sub-${type}">
+                    <div class="sub-question-header">
+                        <div class="sub-question-title">📌 "${label}" 그룹을 더 나누기</div>
+                        <p style="color: #666; margin-bottom: 10px;">이 그룹은 아직 해로움과 안 해로움이 섞여있어요. 추가 질문으로 나누어 봅시다!</p>
+                        <input type="text" id="subQuestion-${type}" class="question-input" placeholder="이 그룹을 나누는 질문을 입력하세요" style="margin-bottom: 10px;">
+                        <div style="text-align: center;">
+                            <button class="btn btn-add" onclick="addSubQuestion('${type}')">🔍 하위 질문으로 분류하기</button>
+                        </div>
+                    </div>
+                    <div id="subCards-${type}" class="cards-container" style="display: none;"></div>
+                    <div id="subDropZones-${type}" style="display: none;">
+                        <div class="drop-zones">
+                            <div class="drop-zone" id="subYesZone-${type}" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">
+                                <div class="drop-zone-title yes">✅ 예</div>
+                                <div class="drop-content"></div>
+                            </div>
+                            <div class="drop-zone" id="subNoZone-${type}" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">
+                                <div class="drop-zone-title no">❌ 아니오</div>
+                                <div class="drop-content"></div>
+                            </div>
+                        </div>
+                        <div class="buttons">
+                            <button class="btn btn-primary" onclick="checkSubQuestion('${type}')">분류 결과 확인하기</button>
+                        </div>
+                    </div>
+                    <div id="subResult-${type}" class="result-panel hidden"></div>
+                </div>
+            `;
+        }
+
+        // 하위 질문 추가
+        function addSubQuestion(type) {
+            const question = document.getElementById(`subQuestion-${type}`).value;
+            if (!question) {
+                alert('질문을 입력해주세요!');
+                return;
+            }
+
+            // 카드 표시
+            const cardsContainer = document.getElementById(`subCards-${type}`);
+            cardsContainer.style.display = 'grid';
+            cardsContainer.innerHTML = '';
+            
+            const cards = type === 'yes' ? step2State.yesGroup : step2State.noGroup;
+            cards.forEach(germ => {
+                const card = createGermCard(germ);
+                cardsContainer.appendChild(card);
+            });
+
+            // 드롭존 표시
+            document.getElementById(`subDropZones-${type}`).style.display = 'block';
+        }
+
+        // 하위 질문 확인
+        function checkSubQuestion(type) {
+            const question = document.getElementById(`subQuestion-${type}`).value;
+            const yesCards = Array.from(document.querySelectorAll(`#subYesZone-${type} .germ-card`)).map(card => 
+                germData.find(g => g.id == card.dataset.germId)
+            );
+            const noCards = Array.from(document.querySelectorAll(`#subNoZone-${type} .germ-card`)).map(card => 
+                germData.find(g => g.id == card.dataset.germId)
+            );
+
+            if (yesCards.length === 0 || noCards.length === 0) {
+                alert('모든 카드를 분류해주세요!');
+                return;
+            }
+
+            const yesHarmful = yesCards.filter(g => g.label === '해로움').length;
+            const yesHarmless = yesCards.filter(g => g.label === '안 해로움').length;
+            const noHarmful = noCards.filter(g => g.label === '해로움').length;
+            const noHarmless = noCards.filter(g => g.label === '안 해로움').length;
+
+            const yesCleanScore = yesCards.length > 0 ? (Math.max(yesHarmful, yesHarmless) / yesCards.length) * 100 : 0;
+            const noCleanScore = noCards.length > 0 ? (Math.max(noHarmful, noHarmless) / noCards.length) * 100 : 0;
+
+            // 상태 저장
+            step2State.subQuestions[type] = {
+                question: question,
+                yesGroup: yesCards,
+                noGroup: noCards,
+                yesCleanScore: yesCleanScore,
+                noCleanScore: noCleanScore
+            };
+
+            const resultDiv = document.getElementById(`subResult-${type}`);
+            resultDiv.classList.remove('hidden');
+
+            const success = yesCleanScore === 100 && noCleanScore === 100;
+
+            resultDiv.innerHTML = `
+                <div class="result-title">${success ? '🎉 완벽하게 분류되었어요!' : '📊 분류 결과'}</div>
+                <div class="score-display">
+                    <div class="score-item">
+                        <div class="score-label">예 그룹</div>
+                        <div class="score-value">${yesCards.length}장</div>
+                        <div style="font-size: 0.9em; margin-top: 5px;">
+                            ${yesCleanScore === 100 ? '✅ 완벽!' : `해로움: ${yesHarmful}장<br>안 해로움: ${yesHarmless}장`}
+                        </div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">아니오 그룹</div>
+                        <div class="score-value">${noCards.length}장</div>
+                        <div style="font-size: 0.9em; margin-top: 5px;">
+                            ${noCleanScore === 100 ? '✅ 완벽!' : `해로움: ${noHarmful}장<br>안 해로움: ${noHarmless}장`}
+                        </div>
+                    </div>
+                </div>
+                ${success ? '<p style="text-align: center; font-size: 1.2em; color: #4CAF50; font-weight: bold;">모든 세균이 완벽하게 분류되었습니다!</p>' : '<p style="text-align: center; color: #f44336;">아직 섞여있는 그룹이 있네요. 다른 질문을 시도해보세요!</p>'}
+            `;
+
+            resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            // 모든 그룹이 완벽하게 분류되었는지 확인
+            checkAllClassified();
+        }
+
+        // 모든 분류 완료 확인
+        function checkAllClassified() {
+            const yesComplete = !step2State.yesGroup.some(g => true) || 
+                               (step2State.subQuestions.yes && 
+                                step2State.subQuestions.yes.yesCleanScore === 100 && 
+                                step2State.subQuestions.yes.noCleanScore === 100);
+            
+            const noComplete = !step2State.noGroup.some(g => true) || 
+                              (step2State.subQuestions.no && 
+                               step2State.subQuestions.no.yesCleanScore === 100 && 
+                               step2State.subQuestions.no.noCleanScore === 100);
+
+            // 메인 그룹이 이미 완벽한 경우도 체크
+            const mainYesClean = step2State.yesGroup.every(g => g.label === step2State.yesGroup[0].label);
+            const mainNoClean = step2State.noGroup.every(g => g.label === step2State.noGroup[0].label);
+
+            if ((mainYesClean || yesComplete) && (mainNoClean || noComplete)) {
+                step2State.allClassified = true;
+                document.getElementById('completeButtons').classList.remove('hidden');
+                document.getElementById('completeButtons').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        // Step 1 결과 확인
+        function checkStep1() {
+            const question = document.getElementById('question1').value;
+            if (!question) {
+                alert('먼저 질문을 입력해주세요!');
+                return;
+            }
+
+            const yesCards = Array.from(document.querySelectorAll('#yesZone1 .germ-card')).map(card => 
+                germData.find(g => g.id == card.dataset.germId)
+            );
+            const noCards = Array.from(document.querySelectorAll('#noZone1 .germ-card')).map(card => 
+                germData.find(g => g.id == card.dataset.germId)
+            );
+
+            if (yesCards.length === 0 || noCards.length === 0) {
+                alert('모든 카드를 예 또는 아니오 상자에 넣어주세요!');
+                return;
+            }
+
+            // 깔끔 점수 계산
+            const yesHarmful = yesCards.filter(g => g.label === '해로움').length;
+            const yesHarmless = yesCards.filter(g => g.label === '안 해로움').length;
+            const noHarmful = noCards.filter(g => g.label === '해로움').length;
+            const noHarmless = noCards.filter(g => g.label === '안 해로움').length;
+
+            const yesClean = Math.max(yesHarmful, yesHarmless) === yesCards.length;
+            const noClean = Math.max(noHarmful, noHarmless) === noCards.length;
+
+            // 균등성 점수 (0-100)
+            const balanceScore = 100 - Math.abs(yesCards.length - noCards.length) * 12.5;
+            
+            // 깔끔 점수 (섞이지 않은 정도 0-100)
+            const yesCleanScore = yesCards.length > 0 ? (Math.max(yesHarmful, yesHarmless) / yesCards.length) * 100 : 0;
+            const noCleanScore = noCards.length > 0 ? (Math.max(noHarmful, noHarmless) / noCards.length) * 100 : 0;
+            const avgCleanScore = (yesCleanScore + noCleanScore) / 2;
+
+            // 종합 점수
+            const totalScore = (balanceScore * 0.4 + avgCleanScore * 0.6).toFixed(0);
+
+            const resultDiv = document.getElementById('result1');
+            resultDiv.classList.remove('hidden');
+            
+            let explanation = '';
+            if (totalScore >= 90) {
+                explanation = `
+                    <h3>🎉 완벽해요!</h3>
+                    <p>이 질문은 세균들을 <strong>아주 깔끔하게</strong> 나누었어요!</p>
+                    <p>양쪽 그룹이 비슷한 개수로 나뉘어서, 다음 단계에서 질문을 더 적게 해도 돼요.</p>
+                    <p>그리고 각 그룹 안의 세균들이 거의 같은 종류라서, 판단하기 쉬워졌어요.</p>
+                `;
+            } else if (totalScore >= 70) {
+                explanation = `
+                    <h3>👍 좋아요!</h3>
+                    <p>이 질문으로 세균들을 잘 나누었어요.</p>
+                    <p>하지만 더 좋은 질문이 있을 수도 있어요. 다른 질문도 한번 시도해볼까요?</p>
+                `;
+            } else {
+                explanation = `
+                    <h3>💡 힌트가 필요한가요?</h3>
+                    <p>이 질문은 세균들이 한쪽으로 너무 많이 쏠렸거나, 같은 그룹 안에 다른 종류가 많이 섞여있어요.</p>
+                    <p><strong>좋은 질문의 비결:</strong></p>
+                    <ul>
+                        <li>양쪽 그룹의 개수가 비슷하게 나누는 질문</li>
+                        <li>같은 그룹끼리는 비슷한 세균들이 모이는 질문</li>
+                    </ul>
+                `;
+            }
+
+            resultDiv.innerHTML = `
+                <div class="result-title">📊 분류 결과</div>
+                <div class="score-display">
+                    <div class="score-item">
+                        <div class="score-label">예 그룹</div>
+                        <div class="score-value">${yesCards.length}장</div>
+                        <div style="font-size: 0.9em; margin-top: 5px;">
+                            해로움: ${yesHarmful}장<br>
+                            안 해로움: ${yesHarmless}장
+                        </div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">예 그룹 깔끔 점수</div>
+                        <div class="score-value">${yesCleanScore.toFixed(0)}점</div>
+                        <div style="font-size: 0.85em; margin-top: 5px; color: #666;">
+                            ${yesCleanScore === 100 ? '완벽! 한 종류만 있어요' : '섞여 있어요'}
+                        </div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">아니오 그룹</div>
+                        <div class="score-value">${noCards.length}장</div>
+                        <div style="font-size: 0.9em; margin-top: 5px;">
+                            해로움: ${noHarmful}장<br>
+                            안 해로움: ${noHarmless}장
+                        </div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">아니오 그룹 깔끔 점수</div>
+                        <div class="score-value">${noCleanScore.toFixed(0)}점</div>
+                        <div style="font-size: 0.85em; margin-top: 5px; color: #666;">
+                            ${noCleanScore === 100 ? '완벽! 한 종류만 있어요' : '섞여 있어요'}
+                        </div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">균등성 점수</div>
+                        <div class="score-value">${balanceScore.toFixed(0)}점</div>
+                        <div style="font-size: 0.85em; margin-top: 5px; color: #666;">
+                            양쪽이 비슷한 개수일수록 높아요
+                        </div>
+                    </div>
+                    <div class="score-item" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                        <div class="score-label" style="color: white;">종합 점수</div>
+                        <div class="score-value" style="color: #FFD700;">${totalScore}점</div>
+                    </div>
+                </div>
+                <div class="explanation">
+                    ${explanation}
+                    <p style="margin-top: 15px; padding: 15px; background: #f0f8ff; border-radius: 8px;">
+                        <strong>🤖 AI는 이렇게 생각해요:</strong><br>
+                        "이 질문으로 8장을 나누니까, 예 그룹은 ${yesCards.length}장, 아니오 그룹은 ${noCards.length}장이 되었네!
+                        ${balanceScore >= 80 ? '양쪽이 비슷해서 다음에도 효율적으로 나눌 수 있겠어!' : '한쪽이 너무 많으면 다음 단계에서 일이 많아질 것 같아.'}
+                        ${avgCleanScore >= 80 ? '그리고 각 그룹이 깔끔하게 나뉘어서 판단하기 쉬워!' : '하지만 같은 그룹 안에 다른 종류가 섞여있어서 더 질문이 필요할 것 같아.'}"
+                    </p>
+                </div>
+            `;
+
+            resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // Step 2 완료
+        function completeStep2() {
+            const allPure = checkTreePure(step2State);
+            if (!allPure) {
+                alert('아직 모든 세균이 완벽하게 분류되지 않았어요!');
+                return;
+            }
+
+            const resultDiv = document.getElementById('result2');
+            resultDiv.classList.remove('hidden');
+            
+            // 트리 구조 생성
+            let treeHTML = `
+                <div class="congrats">🎉 의사결정트리 완성!</div>
+                <div class="result-title">여러분이 만든 멋진 트리입니다!</div>
+                <div class="tree-container">
+            `;
+
+            treeHTML += buildTreeHTML(step2State, 0);
+
+            treeHTML += `
+                </div>
+                <div class="explanation">
+                    <h3>🧠 AI가 배운 것</h3>
+                    <p><strong>1단계: 규칙 만들기</strong> - 여러분이 만든 질문들이 바로 AI의 규칙이에요!</p>
+                    <p><strong>2단계: 테스트하기</strong> - 새로운 세균이 와도 이 규칙으로 분류할 수 있어요.</p>
+                    <p><strong>3단계: 개선하기</strong> - 틀린 게 있으면 질문을 바꿔서 더 정확하게 만들 수 있어요.</p>
+                    <hr style="margin: 20px 0;">
+                    <h3>🌟 실생활에서는?</h3>
+                    <p>🏥 <strong>병원:</strong> "열이 있나요?" → "기침이 나나요?" → 질병 진단</p>
+                    <p>📺 <strong>유튜브:</strong> "게임 영상을 좋아하나요?" → "마인크래프트를 봤나요?" → 추천 영상</p>
+                    <p>🎵 <strong>음악 앱:</strong> "발라드를 좋아하나요?" → "아이유 노래를 들었나요?" → 노래 추천</p>
+                    <p style="margin-top: 15px; padding: 15px; background: #fff3e0; border-radius: 8px; border-left: 4px solid #FF9800;">
+                        💡 <strong>핵심:</strong> AI는 여러분처럼 "좋은 질문"을 만들어서 데이터를 분류하고 판단해요!
+                    </p>
+                </div>
+            `;
+
+            resultDiv.innerHTML = treeHTML;
+            resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // 재귀적으로 트리 HTML 생성
+        function buildTreeHTML(node, depth) {
+            if (!node.question || !node.yesGroup || !node.noGroup) return '';
+
+            const indent = depth * 20;
+            let html = `
+                <div class="tree-node" style="margin-left: ${indent}px;">
+                    <div class="node-question">${node.question}</div>
+                    <div class="node-branches">
+            `;
+
+            // 예 branch
+            html += '<div class="branch"><div class="branch-label yes">✅ 예</div><div class="node-result">';
+            if (node.yesSubTree && node.yesSubTree.question) {
+                html += buildTreeHTML(node.yesSubTree, depth + 1);
+            } else {
+                const label = node.yesGroup[0].label;
+                html += `<div style="padding: 15px; font-size: 1.1em;">${node.yesGroup.length}장 - ${label}</div>`;
+            }
+            html += '</div></div>';
+
+            // 아니오 branch
+            html += '<div class="branch"><div class="branch-label no">❌ 아니오</div><div class="node-result">';
+            if (node.noSubTree && node.noSubTree.question) {
+                html += buildTreeHTML(node.noSubTree, depth + 1);
+            } else {
+                const label = node.noGroup[0].label;
+                html += `<div style="padding: 15px; font-size: 1.1em;">${node.noGroup.length}장 - ${label}</div>`;
+            }
+            html += '</div></div>';
+
+            html += '</div></div>';
+            return html;
+        }
+
+        // 하위 질문 영역 추가 (재귀적)
+        function addSubQuestionArea(type, cards, parentNode, nodePath, level) {
+            const container = level === 1 ? document.getElementById('subQuestionsContainer') : document.getElementById(`subContainer-${nodePath.split('-').slice(0, -1).join('-')}`);
+            
+            if (!container) return;
+
+            const nodeId = nodePath;
+            const indentLevel = level - 1;
+            const borderColors = ['#667eea', '#FF9800', '#4CAF50', '#E91E63', '#9C27B0'];
+            const borderColor = borderColors[(level - 1) % borderColors.length];
+            const indentStyle = `margin-left: ${indentLevel * 20}px; border-left: 4px solid ${borderColor};`;
+            
+            const subHTML = `
+                <div class="sub-question-container" id="sub-${nodeId}" style="${indentStyle}">
+                    <div class="sub-question-header">
+                        <div class="sub-question-title">
+                            ${'📌'.repeat(level)} "${type === 'yes' ? '예' : '아니오'}" 그룹을 더 나누기 (${level}단계)
+                        </div>
+                        <p style="color: #666; margin-bottom: 10px;">
+                            이 그룹(${cards.length}장)은 아직 섞여있어요. 추가 질문으로 나누어 봅시다!
+                        </p>
+                        <input type="text" id="subQuestion-${nodeId}" class="question-input" 
+                               placeholder="이 그룹을 나누는 질문을 입력하세요" style="margin-bottom: 10px;">
+                        <div style="text-align: center;">
+                            <button class="btn btn-add" onclick="startSubClassification('${nodeId}', ${level})">
+                                🔍 하위 질문으로 분류하기
+                            </button>
+                        </div>
+                    </div>
+                    <div id="subCards-${nodeId}" class="cards-container" style="display: none;"></div>
+                    <div id="subDropZones-${nodeId}" style="display: none;">
+                        <div class="drop-zones">
+                            <div class="drop-zone" id="subYesZone-${nodeId}" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">
+                                <div class="drop-zone-title yes">✅ 예</div>
+                                <div class="drop-content"></div>
+                            </div>
+                            <div class="drop-zone" id="subNoZone-${nodeId}" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">
+                                <div class="drop-zone-title no">❌ 아니오</div>
+                                <div class="drop-content"></div>
+                            </div>
+                        </div>
+                        <div class="buttons">
+                            <button class="btn btn-primary" onclick="checkSubClassification('${nodeId}', ${level})">
+                                분류 결과 확인하기
+                            </button>
+                        </div>
+                    </div>
+                    <div id="subResult-${nodeId}" class="result-panel hidden"></div>
+                    <div id="subContainer-${nodeId}"></div>
+                </div>
+            `;
+            
+            container.insertAdjacentHTML('beforeend', subHTML);
+            
+            // 노드에 카드 정보 저장
+            const nodeData = {
+                cards: cards,
+                type: type,
+                parentNode: parentNode,
+                level: level,
+                path: nodePath,
+                yesGroup: [],
+                noGroup: [],
+                yesSubTree: null,
+                noSubTree: null
+            };
+            
+            if (!window.treeNodes) window.treeNodes = {};
+            window.treeNodes[nodeId] = nodeData;
+        }
+
+        // 하위 분류 시작
+        function startSubClassification(nodeId, level) {
+            const question = document.getElementById(`subQuestion-${nodeId}`).value;
+            if (!question) {
+                alert('질문을 입력해주세요!');
+                return;
+            }
+
+            const nodeData = window.treeNodes[nodeId];
+            
+            // 카드 표시
+            const cardsContainer = document.getElementById(`subCards-${nodeId}`);
+            cardsContainer.style.display = 'grid';
+            cardsContainer.innerHTML = '';
+            
+            nodeData.cards.forEach(germ => {
+                const card = createGermCard(germ);
+                cardsContainer.appendChild(card);
+            });
+
+            // 드롭존 표시
+            document.getElementById(`subDropZones-${nodeId}`).style.display = 'block';
+            
+            // 질문 저장
+            nodeData.question = question;
+        }
+
+        // 하위 분류 확인
+        function checkSubClassification(nodeId, level) {
+            const nodeData = window.treeNodes[nodeId];
+            const question = nodeData.question;
+            
+            const yesCards = Array.from(document.querySelectorAll(`#subYesZone-${nodeId} .germ-card`)).map(card => 
+                germData.find(g => g.id == card.dataset.germId)
+            );
+            const noCards = Array.from(document.querySelectorAll(`#subNoZone-${nodeId} .germ-card`)).map(card => 
+                germData.find(g => g.id == card.dataset.germId)
+            );
+
+            if (yesCards.length === 0 || noCards.length === 0) {
+                alert('모든 카드를 분류해주세요!');
+                return;
+            }
+
+            // 노드 데이터 업데이트
+            nodeData.question = question;
+            nodeData.yesGroup = yesCards;
+            nodeData.noGroup = noCards;
+
+            // 부모 노드 업데이트
+            const parentNode = nodeData.parentNode;
+            if (nodeData.type === 'yes') {
+                parentNode.yesSubTree = nodeData;
+            } else {
+                parentNode.noSubTree = nodeData;
+            }
+
+            // 결과 표시
+            showClassificationResult(`subResult-${nodeId}`, yesCards, noCards);
+
+            // 추가 하위 질문이 필요한지 확인
+            const yesNeedMore = !isGroupPure(yesCards);
+            const noNeedMore = !isGroupPure(noCards);
+
+            if (yesNeedMore) {
+                addSubQuestionArea('yes', yesCards, nodeData, `${nodeId}-yes`, level + 1);
+            }
+            if (noNeedMore) {
+                addSubQuestionArea('no', noCards, nodeData, `${nodeId}-no`, level + 1);
+            }
+
+            // 모든 분류가 완료되었는지 확인
+            checkAllClassifiedRecursive();
+
+            document.getElementById(`subResult-${nodeId}`).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // 재귀적으로 모든 노드가 완전히 분류되었는지 확인
+        function checkAllClassifiedRecursive() {
+            const allPure = checkTreePure(step2State);
+            if (allPure) {
+                document.getElementById('completeButtons').classList.remove('hidden');
+                document.getElementById('completeButtons').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        // 트리의 모든 리프 노드가 순수한지 확인
+        function checkTreePure(node) {
+            if (!node.question || !node.yesGroup || !node.noGroup) return false;
+            if (node.yesGroup.length === 0 || node.noGroup.length === 0) return false;
+
+            const yesPure = isGroupPure(node.yesGroup);
+            const noPure = isGroupPure(node.noGroup);
+
+            let yesSubPure = true;
+            let noSubPure = true;
+
+            if (!yesPure) {
+                if (node.yesSubTree && node.yesSubTree.question) {
+                    yesSubPure = checkTreePure(node.yesSubTree);
+                } else {
+                    return false;
+                }
+            }
+
+            if (!noPure) {
+                if (node.noSubTree && node.noSubTree.question) {
+                    noSubPure = checkTreePure(node.noSubTree);
+                } else {
+                    return false;
+                }
+            }
+
+            return yesSubPure && noSubPure;
+        }
+
+        // 페이지 로드 시 초기화
+        window.onload = init;
+    </script>
+</body>
+</html>
